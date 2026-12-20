@@ -36,7 +36,23 @@ class Database:
             );
             """
         )
+        columns = {row["name"] for row in self.connection.execute("PRAGMA table_info(users)")}
+        if "reminder_offset" not in columns:
+            self.connection.execute(
+                "ALTER TABLE users ADD COLUMN reminder_offset INTEGER NOT NULL DEFAULT 0 "
+                "CHECK(reminder_offset IN (0, 5, 10, 15))"
+            )
         self.connection.commit()
+
+    def set_reminder_offset(self, user_id: int, minutes: int) -> bool:
+        if minutes not in (0, 5, 10, 15):
+            raise ValueError("Reminder offset must be 0, 5, 10, or 15 minutes.")
+        cursor = self.connection.execute(
+            "UPDATE users SET reminder_offset=?, updated_at=CURRENT_TIMESTAMP WHERE user_id=?",
+            (minutes, user_id),
+        )
+        self.connection.commit()
+        return cursor.rowcount > 0
 
     def set_user(self, user_id: int, country: str, capital: str) -> None:
         self.connection.execute(
