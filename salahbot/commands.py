@@ -5,7 +5,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from .countries import CountryLookupError, resolve_country
+from .countries import CountryLookupError, country_autocomplete, resolve_country
 from .database import Database
 from .prayer_times import DISPLAY_NAMES, PRAYERS, PrayerTimesError, fetch_current_prayer_day
 
@@ -20,8 +20,14 @@ class SalahCommands(commands.Cog):
     async def _send_error(self, interaction: discord.Interaction, message: str) -> None:
         await interaction.response.send_message(f"⚠️ {message}", ephemeral=True)
 
+    async def _country_suggestions(
+        self, interaction: discord.Interaction, current: str
+    ) -> list[app_commands.Choice[str]]:
+        return await country_autocomplete(interaction, current)
+
     @app_commands.command(name="setup", description="Set up private prayer reminders using your country")
-    @app_commands.describe(country="Your country name (in English)")
+    @app_commands.describe(country="Type and select your country from the suggestions")
+    @app_commands.autocomplete(country=_country_suggestions)
     async def setup(self, interaction: discord.Interaction, country: str) -> None:
         await interaction.response.defer(ephemeral=True, thinking=True)
         try:
@@ -43,7 +49,7 @@ class SalahCommands(commands.Cog):
         ), inline=False)
         await interaction.followup.send(embed=embed, ephemeral=True)
         try:
-            await interaction.user.send("🌙 **تم تفعيل تذكيرات الصلاة!**\nسأرسل لك تذكيراً خاصاً بالصلاة حسب التوقيت الذي اخترته. 🤍 🤍")
+            await interaction.user.send("🌙 **تم تفعيل تذكيرات الصلاة!**\nسأرسل لك تذكيراً خاصاً بالصلاة حسب التوقيت الذي اخترته. 🤍")
         except discord.Forbidden:
             await interaction.followup.send(
                 "Your setup is saved, but I couldn't send a test DM. Enable direct messages from server members to receive reminders.",
@@ -73,7 +79,7 @@ class SalahCommands(commands.Cog):
         await interaction.response.defer(ephemeral=True, thinking=True)
         user = self.database.get_user(interaction.user.id)
         if not user:
-            await interaction.followup.send("Use `/setup country:...` first.", ephemeral=True)
+            await interaction.followup.send("Use `/setup` first and select your country from the suggestions.", ephemeral=True)
             return
         try:
             day = await fetch_current_prayer_day(self.session, user["country"], user["capital"], self.method)
@@ -90,7 +96,7 @@ class SalahCommands(commands.Cog):
         await interaction.response.defer(ephemeral=True, thinking=True)
         user = self.database.get_user(interaction.user.id)
         if not user:
-            await interaction.followup.send("Use `/setup country:...` first.", ephemeral=True)
+            await interaction.followup.send("Use `/setup` first.", ephemeral=True)
             return
         try:
             day = await fetch_current_prayer_day(self.session, user["country"], user["capital"], self.method)
@@ -128,7 +134,8 @@ class SalahCommands(commands.Cog):
         await interaction.response.send_message("🔔 Your prayer reminders are enabled again.", ephemeral=True)
 
     @app_commands.command(name="country", description="Change the country used for your prayer times")
-    @app_commands.describe(country="Your new country name (in English)")
+    @app_commands.describe(country="Type and select your new country from the suggestions")
+    @app_commands.autocomplete(country=_country_suggestions)
     async def change_country(self, interaction: discord.Interaction, country: str) -> None:
         await interaction.response.defer(ephemeral=True, thinking=True)
         try:
@@ -146,7 +153,7 @@ class SalahCommands(commands.Cog):
     async def status(self, interaction: discord.Interaction) -> None:
         user = self.database.get_user(interaction.user.id)
         if not user:
-            await self._send_error(interaction, "Use `/setup country:...` first.")
+            await self._send_error(interaction, "Use `/setup` first.")
             return
         state = "Enabled 🔔" if user["enabled"] else "Paused 🔕"
         await interaction.response.send_message(
@@ -157,7 +164,7 @@ class SalahCommands(commands.Cog):
     @app_commands.command(name="help", description="Show SalahBot commands and setup instructions")
     async def help_command(self, interaction: discord.Interaction) -> None:
         embed = discord.Embed(title="🌙 SalahBot help", description="Private prayer reminders, simple and quiet.", color=discord.Color.blurple())
-        embed.add_field(name="Getting started", value="`/setup country: Tunisia` — set up using your country only.", inline=False)
+        embed.add_field(name="Getting started", value="`/setup` — type and select your country from the suggestions.", inline=False)
         embed.add_field(name="Prayer times", value="`/prayers` · `/next` · `/status`", inline=False)
         embed.add_field(name="Reminders", value="`/pause` · `/resume` · `/country` · `/reminder`", inline=False)
         embed.set_footer(text="DMs must be open to receive reminders.")
