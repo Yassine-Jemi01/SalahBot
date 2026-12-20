@@ -6,7 +6,7 @@ A Discord bot that sends private DM reminders when the five daily prayers begin.
 
 - Private reminders by DM; no public channel announcements.
 - Country-only setup with automatic capital and timezone lookup.
-- Independent settings for each Discord user.
+- Independent settings for each Discord user, including reminder timing (at prayer time or 5/10/15 minutes before).
 - SQLite persistence and duplicate-reminder protection.
 - Pause/resume controls, today's prayer timetable, and next-prayer lookup.
 - No ads, subscriptions, tracking, or message-content access.
@@ -17,7 +17,7 @@ A Discord bot that sends private DM reminders when the five daily prayers begin.
 | --- | --- |
 | `/setup country:<country>` | Configure your country and enable reminders |
 | `/prayers` | Show today's five prayer times |
-| `/next` | Show the next prayer |
+| `/next` | Show the next prayer |\n| `/reminder` | Choose at prayer time or 5, 10, or 15 minutes before |
 | `/status` | Show your saved settings |
 | `/country country:<country>` | Change your country |
 | `/pause` | Pause reminders |
