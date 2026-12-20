@@ -15,9 +15,10 @@ _COUNTRY_CACHE_AT = 0.0
 _COUNTRY_CACHE_TTL = 60 * 60 * 24
 _LOG = logging.getLogger(__name__)
 
-# Used only if the country service is unreachable. The full list is loaded
-# from REST Countries as soon as the service becomes available.
+# Used when the country service is unreachable. The full list is loaded
+# and cached during startup whenever the service is available.
 _FALLBACK_COUNTRIES = [
+    {"name": {"common": "Algeria", "official": "People's Democratic Republic of Algeria"}, "capital": ["Algiers"], "altSpellings": ["DZ"], "translations": {"ara": {"common": "الجزائر"}, "fra": {"common": "Algérie"}}},
     {"name": {"common": "Canada", "official": "Canada"}, "capital": ["Ottawa"], "altSpellings": ["CA"], "translations": {"ara": {"common": "كندا"}, "fra": {"common": "Canada"}}},
     {"name": {"common": "Egypt", "official": "Arab Republic of Egypt"}, "capital": ["Cairo"], "altSpellings": ["EG", "Misr"], "translations": {"ara": {"common": "مصر"}, "fra": {"common": "Égypte"}}},
     {"name": {"common": "France", "official": "French Republic"}, "capital": ["Paris"], "altSpellings": ["FR"], "translations": {"ara": {"common": "فرنسا"}}},
@@ -26,6 +27,7 @@ _FALLBACK_COUNTRIES = [
     {"name": {"common": "Indonesia", "official": "Republic of Indonesia"}, "capital": ["Jakarta"], "altSpellings": ["ID"], "translations": {"ara": {"common": "إندونيسيا"}, "fra": {"common": "Indonésie"}}},
     {"name": {"common": "Italy", "official": "Italian Republic"}, "capital": ["Rome"], "altSpellings": ["IT"], "translations": {"ara": {"common": "إيطاليا"}, "fra": {"common": "Italie"}}},
     {"name": {"common": "Japan", "official": "Japan"}, "capital": ["Tokyo"], "altSpellings": ["JP"], "translations": {"ara": {"common": "اليابان"}, "fra": {"common": "Japon"}}},
+    {"name": {"common": "Libya", "official": "State of Libya"}, "capital": ["Tripoli"], "altSpellings": ["LY"], "translations": {"ara": {"common": "ليبيا"}, "fra": {"common": "Libye"}}},
     {"name": {"common": "Malaysia", "official": "Malaysia"}, "capital": ["Kuala Lumpur"], "altSpellings": ["MY"], "translations": {"ara": {"common": "ماليزيا"}, "fra": {"common": "Malaisie"}}},
     {"name": {"common": "Morocco", "official": "Kingdom of Morocco"}, "capital": ["Rabat"], "altSpellings": ["MA", "Maroc"], "translations": {"ara": {"common": "المغرب"}, "fra": {"common": "Maroc"}}},
     {"name": {"common": "Netherlands", "official": "Kingdom of the Netherlands"}, "capital": ["Amsterdam"], "altSpellings": ["NL", "Holland"], "translations": {"ara": {"common": "هولندا"}, "fra": {"common": "Pays-Bas"}}},
@@ -60,7 +62,7 @@ def _aliases(item: dict[str, Any]) -> list[str]:
 
 
 async def _load_countries(session: aiohttp.ClientSession) -> list[dict[str, Any]]:
-    global _COUNTRY_CACHE, _COUNTRY_CACHE_AT
+    global _COUNTRY_CACHE, _COUNTRY_CACHE_AT, _COUNTRY_CACHE_TTL
     if _COUNTRY_CACHE is not None and time.monotonic() - _COUNTRY_CACHE_AT < _COUNTRY_CACHE_TTL:
         return _COUNTRY_CACHE
 
@@ -87,11 +89,15 @@ async def _load_countries(session: aiohttp.ClientSession) -> list[dict[str, Any]
         countries.sort(key=lambda item: item["name"]["common"].casefold())
         _COUNTRY_CACHE = countries
         _COUNTRY_CACHE_AT = time.monotonic()
+        _COUNTRY_CACHE_TTL = 60 * 60 * 24
+        _LOG.info("Loaded %d countries for autocomplete.", len(countries))
         return countries
     except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
         _LOG.warning("Could not load country list; using offline fallback: %s", exc)
-        # Do not cache the fallback forever; retry the full list next time.
-        return _FALLBACK_COUNTRIES
+        _COUNTRY_CACHE = _FALLBACK_COUNTRIES
+        _COUNTRY_CACHE_AT = time.monotonic()
+        _COUNTRY_CACHE_TTL = 60 * 5
+        return _COUNTRY_CACHE
 
 
 def _choice_name(common: str, matched_alias: str | None = None) -> str:
@@ -106,20 +112,10 @@ async def country_autocomplete(
     interaction: discord.Interaction,
     current: str,
 ) -> list[app_commands.Choice[str]]:
-    """Search country names in many languages and always show initial choices."""
-    try:
-        session = getattr(interaction.client, "http_session", None)
-        if session is None or session.closed:
-            _LOG.warning("Country autocomplete requested before HTTP session was ready")
-            return []
-        countries = await _load_countries(session)
-    except Exception:
-        _LOG.exception("Country autocomplete failed")
-        return []
-
+    """Return suggestions from the startup cache without waiting for network I/O."""
+    countries = _COUNTRY_CACHE or _FALLBACK_COUNTRIES
     query = _normalize(current.strip())
     if not query:
-        # Discord allows at most 25 autocomplete choices.
         return [
             app_commands.Choice(name=item["name"]["common"][:100], value=item["name"]["common"])
             for item in countries[:25]
