@@ -35,7 +35,7 @@ class SalahCommands(commands.Cog):
             title="🌙 SalahBot is ready",
             description=(f"Private prayer reminders are now enabled.\n\n"
                          f"**Country:** {canonical}\n**Capital:** {capital}\n**Timezone:** {day.timezone}\n\n"
-                         "I'll send you a direct message when each prayer time begins."),
+                         "Use /reminder to choose at prayer time or 5, 10, or 15 minutes before."),
             color=discord.Color.from_rgb(35, 130, 100),
         )
         embed.add_field(name="Today's prayer times", value="\n".join(
@@ -49,6 +49,24 @@ class SalahCommands(commands.Cog):
                 "Your setup is saved, but I couldn't send a test DM. Enable direct messages from server members to receive reminders.",
                 ephemeral=True,
             )
+
+    @app_commands.command(name="reminder", description="Choose when you receive prayer reminders")
+    @app_commands.describe(minutes="0 = at prayer time; otherwise minutes before")
+    @app_commands.choices(minutes=[
+        app_commands.Choice(name="At prayer time", value=0),
+        app_commands.Choice(name="5 minutes before", value=5),
+        app_commands.Choice(name="10 minutes before", value=10),
+        app_commands.Choice(name="15 minutes before", value=15),
+    ])
+    async def reminder(self, interaction: discord.Interaction, minutes: app_commands.Choice[int]) -> None:
+        if not self.database.set_reminder_offset(interaction.user.id, minutes.value):
+            await self._send_error(interaction, "Use /setup first to configure your prayer reminders.")
+            return
+        if minutes.value == 0:
+            message = "🔔 You'll be reminded when each prayer time begins."
+        else:
+            message = f"🔔 You'll be reminded {minutes.value} minutes before each prayer time."
+        await interaction.response.send_message(message, ephemeral=True)
 
     @app_commands.command(name="prayers", description="Show today's five prayer times")
     async def prayers(self, interaction: discord.Interaction) -> None:
@@ -132,7 +150,7 @@ class SalahCommands(commands.Cog):
             return
         state = "Enabled 🔔" if user["enabled"] else "Paused 🔕"
         await interaction.response.send_message(
-            f"**SalahBot settings**\nCountry: {user['country']}\nCapital: {user['capital']}\nReminders: {state}",
+            f"**SalahBot settings**\nCountry: {user['country']}\nCapital: {user['capital']}\nReminders: {state}\nReminder timing: {user['reminder_offset']} minutes before (0 = at prayer time)",
             ephemeral=True,
         )
 
@@ -141,7 +159,7 @@ class SalahCommands(commands.Cog):
         embed = discord.Embed(title="🌙 SalahBot help", description="Private prayer reminders, simple and quiet.", color=discord.Color.blurple())
         embed.add_field(name="Getting started", value="`/setup country: Tunisia` — set up using your country only.", inline=False)
         embed.add_field(name="Prayer times", value="`/prayers` · `/next` · `/status`", inline=False)
-        embed.add_field(name="Reminders", value="`/pause` · `/resume` · `/country`", inline=False)
+        embed.add_field(name="Reminders", value="`/pause` · `/resume` · `/country` · `/reminder`", inline=False)
         embed.set_footer(text="DMs must be open to receive reminders.")
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
