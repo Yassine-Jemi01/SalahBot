@@ -1,0 +1,8 @@
+services:
+  salahbot:
+    build: .
+    container_name: salahbot
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/app/data
