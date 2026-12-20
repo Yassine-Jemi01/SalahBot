@@ -61,16 +61,16 @@ class PrayerScheduler:
         for prayer in PRAYERS:
             prayer_time = day.prayer_datetime(prayer, now.date())
             reminder_time = prayer_time - timedelta(minutes=int(user_row["reminder_offset"]))
-            if reminder_time <= now < reminder_time + timedelta(minutes=2):
-                if not self.database.mark_reminder_sent(user_id, now.date(), prayer):
-                    continue
+            if reminder_time <= now < reminder_time + timedelta(minutes=5):
                 try:
                     user = self.bot.get_user(user_id) or await self.bot.fetch_user(user_id)
                     await user.send(
                         f"حان وقت صلاة {DISPLAY_NAMES[prayer]}.\n\n"
                         "توقف قليلاً واستعد للصلاة. تقبّل الله منك."
                     )
+                    self.database.mark_reminder_sent(user_id, now.date(), prayer)
                 except (discord.Forbidden, discord.NotFound):
+                    self.database.mark_reminder_sent(user_id, now.date(), prayer)
                     log.info("Could not DM user %s; their DMs may be closed.", user_id)
                 except discord.HTTPException:
-                    log.warning("Discord rejected a reminder DM for user %s", user_id)
+                    log.warning("Discord rejected a reminder DM for user %s; will retry.", user_id)
