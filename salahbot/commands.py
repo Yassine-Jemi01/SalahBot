@@ -5,7 +5,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from .countries import CountryLookupError, country_autocomplete, resolve_country
+from .countries import CountryLookupError, country_autocomplete_callback, resolve_country
 from .database import Database
 from .prayer_times import DISPLAY_NAMES, PRAYERS, PrayerTimesError, fetch_current_prayer_day
 
@@ -20,14 +20,9 @@ class SalahCommands(commands.Cog):
     async def _send_error(self, interaction: discord.Interaction, message: str) -> None:
         await interaction.response.send_message(f"⚠️ {message}", ephemeral=True)
 
-    async def _country_suggestions(
-        self, interaction: discord.Interaction, current: str
-    ) -> list[app_commands.Choice[str]]:
-        return await country_autocomplete(interaction, current)
-
     @app_commands.command(name="setup", description="Set up private prayer reminders using your country")
     @app_commands.describe(country="Type and select your country from the suggestions")
-    @app_commands.autocomplete(country=_country_suggestions)
+    @app_commands.autocomplete(country=country_autocomplete_callback)
     async def setup(self, interaction: discord.Interaction, country: str) -> None:
         await interaction.response.defer(ephemeral=True, thinking=True)
         try:
@@ -135,7 +130,7 @@ class SalahCommands(commands.Cog):
 
     @app_commands.command(name="country", description="Change the country used for your prayer times")
     @app_commands.describe(country="Type and select your new country from the suggestions")
-    @app_commands.autocomplete(country=_country_suggestions)
+    @app_commands.autocomplete(country=country_autocomplete_callback)
     async def change_country(self, interaction: discord.Interaction, country: str) -> None:
         await interaction.response.defer(ephemeral=True, thinking=True)
         try:
