@@ -60,14 +60,15 @@ class PrayerScheduler:
         now = day.local_now()
         for prayer in PRAYERS:
             prayer_time = day.prayer_datetime(prayer, now.date())
-            if prayer_time <= now < prayer_time + timedelta(minutes=2):
+            reminder_time = prayer_time - timedelta(minutes=int(user_row["reminder_offset"]))
+            if reminder_time <= now < reminder_time + timedelta(minutes=2):
                 if not self.database.mark_reminder_sent(user_id, now.date(), prayer):
                     continue
                 try:
                     user = self.bot.get_user(user_id) or await self.bot.fetch_user(user_id)
                     await user.send(
-                        f"🕌 **حان الآن وقت صلاة {DISPLAY_NAMES[prayer]}**\n\n"
-                        "خذ استراحة قصيرة وأدِّ صلاتك.\n"
+                        f"🕌 **حان الآن وقت تذكير صلاة {DISPLAY_NAMES[prayer]}**\n\n"
+                        "خذ استراحة قصيرة واستعد للصلاة.\n"
                         "نسأل الله أن يتقبل منك 🤍"
                     )
                 except (discord.Forbidden, discord.NotFound):
