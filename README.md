@@ -1,30 +1,37 @@
-# SalahBot 🌙
+# SalahBot
 
-A Discord bot that sends private DM reminders when the five daily prayers begin. Members run `/setup` and provide their **country**; the bot resolves the capital and timezone and calculates local prayer times.
+A quiet Discord bot that sends private reminders for the five daily prayers. Each member configures their own location and reminder timing through one setup command.
 
 ## Features
 
-- Private reminders by DM; no public channel announcements.
-- Country-only setup with automatic capital and timezone lookup.
-- Independent settings for each Discord user, including reminder timing (at prayer time or 5/10/15 minutes before).
+- Private prayer reminders by DM; no public channel announcements.
+- One-step setup: choose a country and reminder timing in `/setup`.
+- Search country names in English, Arabic, French, and available alternate translations.
+- Automatic capital and timezone lookup.
+- Reminder timing at prayer time or 5, 10, or 15 minutes beforehand.
+- Independent settings for each Discord user.
 - SQLite persistence and duplicate-reminder protection.
-- Pause/resume controls, today's prayer timetable, and next-prayer lookup.
+- Pause and resume controls, today's prayer timetable, and next-prayer lookup.
 - No ads, subscriptions, tracking, or message-content access.
+- Plain, emoji-free messages and embeds.
 
 ## Commands
 
 | Command | Description |
 | --- | --- |
-| `/setup country:<country>` | Configure your country and enable reminders |
+| `/setup country:<country> reminder:<timing>` | Configure or update your country and reminder timing |
 | `/prayers` | Show today's five prayer times |
-| `/next` | Show the next prayer |\n| `/reminder` | Choose at prayer time or 5, 10, or 15 minutes before |
+| `/next` | Show the next prayer |
 | `/status` | Show your saved settings |
-| `/country country:<country>` | Change your country |
-| `/pause` | Pause reminders |
-| `/resume` | Resume reminders |
+| `/pause` | Pause private reminders |
+| `/resume` | Resume private reminders |
 | `/help` | Show command help |
 
-In `/setup` and `/country`, select a country from Discord autocomplete. Search supports common names, official names, alternate spellings, and available translations (including Arabic and French). Suggestions are shown even before typing; if the country service is temporarily unavailable, a small offline list is provided. The bot never guesses a country from a misspelling. It uses the country's capital, so timings may differ from the member's exact city, especially in large countries.
+The reminder option in `/setup` is optional. If omitted, reminders are sent at prayer time. Run `/setup` again whenever you want to change your country or reminder timing.
+
+Country search supports common names, official names, alternate spellings, and available translations, including Arabic and French. Suggestions appear as you type. If the country service is temporarily unavailable, a small offline list is used. The bot does not guess a country from a misspelling.
+
+The bot currently uses each country's listed capital as its location. Prayer times may therefore differ from the member's exact city, especially in large countries.
 
 ## Run locally
 
@@ -51,7 +58,7 @@ Create a bot in the [Discord Developer Portal](https://discord.com/developers/ap
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DISCORD_TOKEN` | required | Discord bot token |
+| `DISCORD_TOKEN` | required | Discord application bot token |
 | `PRAYER_METHOD` | `3` | AlAdhan calculation method (3 = Muslim World League) |
 | `CHECK_INTERVAL` | `30` | Scheduler polling interval in seconds |
 | `LOG_LEVEL` | `INFO` | Logging verbosity |
@@ -69,7 +76,7 @@ docker compose up -d --build
 
 ## Privacy and limitations
 
-SalahBot stores the Discord user ID, selected country and capital, reminder state, and reminder deduplication records. It does not read message content. DMs can fail when a member blocks server DMs; this does not stop reminders for other users. The scheduler polls periodically, so delivery can be delayed by up to the polling interval plus network latency. Run one bot instance per database.
+SalahBot stores the Discord user ID, selected country and capital, reminder timing, reminder state, and reminder deduplication records. It does not read message content. DMs can fail when a member blocks server DMs; this does not stop reminders for other users. The scheduler polls periodically, so delivery can be delayed by up to the polling interval plus network latency. Run one bot instance per database.
 
 Prayer timings are provided by [AlAdhan](https://aladhan.com/); country and capital data are resolved using [REST Countries](https://restcountries.com/).
 
