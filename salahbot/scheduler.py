@@ -67,9 +67,8 @@ class PrayerScheduler:
                 try:
                     user = self.bot.get_user(user_id) or await self.bot.fetch_user(user_id)
                     await user.send(
-                        f"🕌 **حان الآن وقت تذكير صلاة {DISPLAY_NAMES[prayer]}**\n\n"
-                        "خذ استراحة قصيرة واستعد للصلاة.\n"
-                        "نسأل الله أن يتقبل منك 🤍"
+                        f"حان وقت صلاة {DISPLAY_NAMES[prayer]}.\n\n"
+                        "توقف قليلاً واستعد للصلاة. تقبّل الله منك."
                     )
                 except (discord.Forbidden, discord.NotFound):
                     log.info("Could not DM user %s; their DMs may be closed.", user_id)
