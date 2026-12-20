@@ -24,7 +24,7 @@ A Discord bot that sends private DM reminders when the five daily prayers begin.
 | `/resume` | Resume reminders |
 | `/help` | Show command help |
 
-Country names are entered in English. The bot uses the country's capital, so timings may differ from the member's exact city, especially in large countries.
+In `/setup` and `/country`, type a few letters and select the canonical country name from Discord's autocomplete suggestions. The bot accepts exact country names and known official aliases only; it never guesses from a misspelled name. The bot uses the country's capital, so timings may differ from the member's exact city, especially in large countries.
 
 ## Run locally
 
