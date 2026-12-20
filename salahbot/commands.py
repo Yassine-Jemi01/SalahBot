@@ -43,7 +43,7 @@ class SalahCommands(commands.Cog):
         ), inline=False)
         await interaction.followup.send(embed=embed, ephemeral=True)
         try:
-            await interaction.user.send("🌙 **تم تفعيل تذكيرات الصلاة!**\nسأرسل لك تذكيراً خاصاً عند دخول وقت كل صلاة. 🤍")
+            await interaction.user.send("🌙 **تم تفعيل تذكيرات الصلاة!**\nسأرسل لك تذكيراً خاصاً بالصلاة حسب التوقيت الذي اخترته. 🤍 🤍")
         except discord.Forbidden:
             await interaction.followup.send(
                 "Your setup is saved, but I couldn't send a test DM. Enable direct messages from server members to receive reminders.",
@@ -150,7 +150,7 @@ class SalahCommands(commands.Cog):
             return
         state = "Enabled 🔔" if user["enabled"] else "Paused 🔕"
         await interaction.response.send_message(
-            f"**SalahBot settings**\nCountry: {user['country']}\nCapital: {user['capital']}\nReminders: {state}\nReminder timing: {user['reminder_offset']} minutes before (0 = at prayer time)",
+            f"**SalahBot settings**\nCountry: {user['country']}\nCapital: {user['capital']}\nReminders: {state}\nReminder timing: {'At prayer time' if user['reminder_offset'] == 0 else str(user['reminder_offset']) + ' minutes before'}",
             ephemeral=True,
         )
 
