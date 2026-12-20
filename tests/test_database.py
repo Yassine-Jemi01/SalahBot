@@ -22,6 +22,11 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual(self.db.get_user(123)["enabled"], 0)
         self.assertTrue(self.db.set_enabled(123, True))
         self.assertEqual(self.db.get_user(123)["enabled"], 1)
+        self.assertEqual(self.db.get_user(123)["reminder_offset"], 0)
+        self.assertTrue(self.db.set_reminder_offset(123, 10))
+        self.assertEqual(self.db.get_user(123)["reminder_offset"], 10)
+        with self.assertRaises(ValueError):
+            self.db.set_reminder_offset(123, 7)
 
     def test_reminder_deduplication(self):
         self.db.set_user(123, "Tunisia", "Tunis")
